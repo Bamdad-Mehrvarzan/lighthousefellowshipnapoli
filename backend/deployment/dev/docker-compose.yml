@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:19.0-trixie
+    container_name: my_postgres
+    restart: unless-stopped
+    env_file: 
+      - "db.env"
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    networks:
+    - internal_backend
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19.0
+    container_name: my_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin_password
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+    - internal_backend
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deployment/Dockerfile
+      args:
+        REQUIREMENTS_FILE_NAME: dev.txt
+        #ENTRYPOINT_FILE: docker/production/entrypoint.sh
+      # tags:
+      #   - inpublish-production:latest
+      pull: false
+    env_file: 
+      - "django.env"
+      - "db.env"
+    networks:
+      - internal_backend
+    container_name: my_django
+    restart: unless-stopped
+    command: sh -c "python manage.py runserver 0.0.0.0:8000"  # hamishe migrate zade mishavad , moshkel nadare? pytthon or python3?
+    volumes:
+      # Mount your local project into the container.
+      # Changes on your computer are immediately visible in Docker.
+      - ../..:/app
+    ports:
+      - "8008:8000"
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+networks:
+
+  internal_backend:
+    driver: bridge
+    name: internal_backend
+    external: true
+
+
+# network can be created with this command : docker network create traefik_public - internal_backend
+
+# docker network create traefik_public
+# docker network create internal_backend

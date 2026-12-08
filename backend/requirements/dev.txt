@@ -1,0 +1,5 @@
+-r base.txt
+
+# Add any additional packages here if needed, such as drf-spectacular or django-debug-toolbar for development.
+
+drf-spectacular==0.30.0

@@ -1,0 +1,40 @@
+# 1. Version Control & Docs
+.git
+.gitignore
+README.md
+.dockerignore
+
+# 2. Python & Virtual Environments (Crucial)
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+venv
+venv/
+.venv/
+env/
+
+# 3. SECURITY: Ignore ALL .env files anywhere (Crucial)
+.env
+**/.env
+*.env
+**/*.env
+
+# 4. IDE Settings
+.idea/
+.vscode/
+
+# 5. Docker Directory Logic
+# Ignore the entire 'docker' directory
+deployment/
+
+#requirements/ bayad bashe ya na ?
+
+# Exception: Allow ALL entrypoints into the Build Context
+!deployment/*/entrypoint.sh
+
+# AI
+.cursorrules
+
+#Translation 
+*.mo

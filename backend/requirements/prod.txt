@@ -1,0 +1,3 @@
+-r base.txt
+
+# Add any additional packages here if needed, such as gunicorn for production.
