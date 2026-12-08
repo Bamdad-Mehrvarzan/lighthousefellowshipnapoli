@@ -1,5 +1,6 @@
 from datetime import timedelta
 import uuid
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.management import call_command
@@ -20,6 +21,7 @@ from apps.church.services import (
     dispatch_push_announcement,
     parse_sermon_note_points,
     validate_points_markup,
+    FirebaseStatus,
 )
 
 
@@ -165,3 +167,39 @@ class ChurchAPITests(TestCase):
         result = dispatch_push_announcement(ann.pk)
         self.assertFalse(result.dispatched)
         self.assertEqual(result.status, PushAnnouncement.Status.DRAFT)
+
+    @patch('apps.church.services.push_notifications.messaging.send', return_value='msg-retry-ok')
+    @patch(
+        'apps.church.services.push_notifications.ensure_firebase_initialized',
+        return_value=FirebaseStatus(is_configured=True, reason='Mocked'),
+    )
+    def test_push_partial_failure_retry_skips_already_sent_languages(
+        self,
+        _mock_init,
+        mock_send,
+    ) -> None:
+        ann = PushAnnouncement.objects.create(
+            status=PushAnnouncement.Status.PARTIAL_FAILURE,
+            delivery_report={
+                'en': {'topic': 'announcements_en', 'status': 'sent', 'message_id': 'old-en'},
+                'it': {'topic': 'announcements_it', 'status': 'sent', 'message_id': 'old-it'},
+                'fr': {'topic': 'announcements_fr', 'status': 'failed', 'error': 'timeout'},
+                'es': {'topic': 'announcements_es', 'status': 'failed', 'error': 'timeout'},
+            },
+        )
+        PushAnnouncementTranslation.objects.create(
+            announcement=ann,
+            language='en',
+            title='Sunday Reminder',
+            body='See you at 10:30 AM!',
+        )
+
+        result = dispatch_push_announcement(ann.pk)
+        ann.refresh_from_db()
+
+        self.assertTrue(result.dispatched)
+        self.assertEqual(ann.status, PushAnnouncement.Status.SENT)
+        # فقط برای fr و es باید ارسال انجام شده باشد (نه برای en و it)
+        self.assertEqual(mock_send.call_count, 2)
+        self.assertEqual(ann.delivery_report['en']['message_id'], 'old-en')
+        self.assertEqual(ann.delivery_report['fr']['status'], 'sent')

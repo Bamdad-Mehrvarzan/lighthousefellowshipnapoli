@@ -94,7 +94,9 @@ def build_topic_name(language_code: str) -> str:
 
 def dispatch_push_announcement(announcement_id: int) -> DispatchResult:
     """
-    ارسال ایمن و بدون Race Condition یک اطلاعیه چندزبانه به تمام تاپیک‌های زبانی FCM.
+    ارسال ایمن و بدون Race Condition یک اطلاعیه چندزبانه به تاپیک‌های زبانی FCM.
+    در حالت Retry پس از PARTIAL_FAILURE، زبان‌هایی که قبلاً با موفقیت ارسال شده‌اند
+    دوباره ارسال نمی‌شوند.
     """
     firebase_status = ensure_firebase_initialized()
     if not firebase_status.is_configured:
@@ -105,7 +107,7 @@ def dispatch_push_announcement(announcement_id: int) -> DispatchResult:
             report={},
         )
 
-    # مرحله ۱: قفل کوتاه روی رکورد و تغییر وضعیت اتمیک به SENDING
+    # مرحله ۱: قفل کوتاه روی رکورد، خواندن گزارش قبلی و تغییر وضعیت اتمیک به SENDING
     with transaction.atomic():
         announcement = (
             PushAnnouncement.objects
@@ -156,16 +158,31 @@ def dispatch_push_announcement(announcement_id: int) -> DispatchResult:
             else ''
         )
         announcement_uuid = str(announcement.uuid)
+        previous_sent_at = announcement.sent_at
+        existing_report: dict[str, Any] = (
+            dict(announcement.delivery_report)
+            if isinstance(announcement.delivery_report, dict)
+            else {}
+        )
 
         announcement.status = PushAnnouncement.Status.SENDING
         announcement.save(update_fields=['status', 'updated_at'])
 
-    # مرحله ۲: ارسال شبکه‌ای به FCM خارج از تراکنش دیتابیس
+    # مرحله ۲: ارسال شبکه‌ای به FCM خارج از تراکنش دیتابیس (با رد کردن زبان‌های قبلاً ارسال‌شده)
     report: dict[str, dict[str, str]] = {}
-    sent_count = 0
+    already_sent_count = 0
+    newly_sent_count = 0
     failed_count = 0
 
     for lang_code in SupportedLanguage.values:
+        previous_entry = existing_report.get(lang_code)
+        if isinstance(previous_entry, dict) and previous_entry.get('status') == 'sent':
+            report[lang_code] = {
+                str(k): str(v) for k, v in previous_entry.items()
+            }
+            already_sent_count += 1
+            continue
+
         title, body = translations_by_lang.get(lang_code, fallback_pair)
         topic = build_topic_name(lang_code)
 
@@ -203,7 +220,7 @@ def dispatch_push_announcement(announcement_id: int) -> DispatchResult:
                 'status': 'sent',
                 'message_id': message_id,
             }
-            sent_count += 1
+            newly_sent_count += 1
         except Exception as exc:
             logger.exception('FCM dispatch failed for announcement=%s lang=%s', announcement_id, lang_code)
             report[lang_code] = {
@@ -213,25 +230,32 @@ def dispatch_push_announcement(announcement_id: int) -> DispatchResult:
             }
             failed_count += 1
 
-    # مرحله ۳: ثبت نهایی وضعیت و گزارش در دیتابیس
-    if sent_count > 0 and failed_count == 0:
+    # مرحله ۳: محاسبه وضعیت نهایی و ذخیره گزارش در دیتابیس
+    total_sent = already_sent_count + newly_sent_count
+    if total_sent > 0 and failed_count == 0:
         final_status = PushAnnouncement.Status.SENT
-    elif sent_count > 0 and failed_count > 0:
+    elif total_sent > 0 and failed_count > 0:
         final_status = PushAnnouncement.Status.PARTIAL_FAILURE
     else:
         final_status = PushAnnouncement.Status.FAILED
 
+    updated_sent_at = timezone.now() if newly_sent_count > 0 else previous_sent_at
+
     with transaction.atomic():
         PushAnnouncement.objects.filter(pk=announcement_id).update(
             status=final_status,
-            sent_at=timezone.now() if sent_count > 0 else None,
+            sent_at=updated_sent_at,
             delivery_report=report,
             updated_at=timezone.now(),
         )
 
     return DispatchResult(
-        dispatched=sent_count > 0,
+        dispatched=newly_sent_count > 0,
         status=final_status,
-        message=f'Sent: {sent_count}, Failed: {failed_count}.',
+        message=(
+            f'Sent: {newly_sent_count}, '
+            f'Skipped (already sent): {already_sent_count}, '
+            f'Failed: {failed_count}.'
+        ),
         report=report,
     )

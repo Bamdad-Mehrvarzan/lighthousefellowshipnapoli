@@ -1,14 +1,10 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/localization/locale_cubit.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/state_views.dart';
-import '../cubit/church_info_cubit.dart';
-import '../cubit/church_info_state.dart';
+import 'church_info_builder.dart';
 
 final class AboutChurchScreen extends StatelessWidget {
   const AboutChurchScreen({super.key});
@@ -20,18 +16,9 @@ final class AboutChurchScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aboutOurChurch)),
-      body: BlocBuilder<ChurchInfoCubit, ChurchInfoState>(
-        builder: (context, state) {
-          final info = state.bundle?.info;
-          if (info == null) {
-            return AppErrorView(
-              message: state.errorMessage ?? l10n.errorGenericTitle,
-              onRetry: () => context
-                  .read<ChurchInfoCubit>()
-                  .load(context.read<LocaleCubit>().state.code, forceRefresh: true),
-            );
-          }
-
+      body: ChurchInfoBuilder(
+        builder: (context, bundle) {
+          final info = bundle.info;
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: ResponsiveContentContainer(

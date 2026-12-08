@@ -1,15 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/localization/locale_cubit.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/external_launcher.dart';
 import '../../../data/models/church_info_model.dart';
-import '../../../shared/widgets/state_views.dart';
-import '../cubit/church_info_cubit.dart';
-import '../cubit/church_info_state.dart';
+import 'church_info_builder.dart';
 
 enum ChurchTopic { location, esl, giving, contact }
 
@@ -33,18 +29,9 @@ final class ChurchTopicDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: BlocBuilder<ChurchInfoCubit, ChurchInfoState>(
-        builder: (context, state) {
-          final info = state.bundle?.info;
-          if (info == null) {
-            return AppErrorView(
-              message: state.errorMessage ?? l10n.errorGenericTitle,
-              onRetry: () => context
-                  .read<ChurchInfoCubit>()
-                  .load(context.read<LocaleCubit>().state.code, forceRefresh: true),
-            );
-          }
-
+      body: ChurchInfoBuilder(
+        builder: (context, bundle) {
+          final info = bundle.info;
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: ResponsiveContentContainer(
@@ -206,59 +193,95 @@ final class _ContactContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final tiles = <Widget>[
+      if (info.websiteUrl.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.public_rounded, color: AppColors.navy),
+          title: Text(l10n.openWebsite),
+          subtitle: Text(info.websiteUrl),
+          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          onTap: () => ExternalLauncher.openUrl(info.websiteUrl),
+        ),
+      if (info.phoneNumber.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.phone_rounded, color: AppColors.navy),
+          title: Text(l10n.callChurch),
+          subtitle: Text(info.phoneNumber),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => ExternalLauncher.openPhone(info.phoneNumber),
+        ),
+      if (info.whatsappNumber.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.chat_rounded, color: AppColors.navy),
+          title: Text(l10n.whatsappChurch),
+          subtitle: Text(info.whatsappNumber),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => ExternalLauncher.openWhatsApp(info.whatsappNumber),
+        ),
+      if (info.email.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.email_rounded, color: AppColors.navy),
+          title: Text(l10n.emailChurch),
+          subtitle: Text(info.email),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => ExternalLauncher.openEmail(info.email),
+        ),
+      if (info.facebookUrl.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.facebook_rounded, color: AppColors.navy),
+          title: const Text('Facebook'),
+          subtitle: Text(
+            info.facebookUrl,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          onTap: () => ExternalLauncher.openUrl(info.facebookUrl),
+        ),
+      if (info.instagramUrl.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.camera_alt_rounded, color: AppColors.navy),
+          title: const Text('Instagram'),
+          subtitle: Text(
+            info.instagramUrl,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          onTap: () => ExternalLauncher.openUrl(info.instagramUrl),
+        ),
+      if (info.youtubeUrl.isNotEmpty)
+        ListTile(
+          leading: const Icon(Icons.play_circle_fill_rounded, color: AppColors.navy),
+          title: const Text('YouTube'),
+          subtitle: Text(
+            info.youtubeUrl,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          onTap: () => ExternalLauncher.openUrl(info.youtubeUrl),
+        ),
+      ListTile(
+        leading: const Icon(Icons.location_on_rounded, color: AppColors.navy),
+        title: Text(l10n.eventLocation),
+        subtitle: Text(info.address),
+        trailing: const Icon(Icons.directions_rounded),
+        onTap: () => ExternalLauncher.openMaps(
+          latitude: info.latitude,
+          longitude: info.longitude,
+          label: info.churchName,
+        ),
+      ),
+    ];
+
     return Card(
       child: Column(
         children: [
-          if (info.websiteUrl.isNotEmpty)
-            ListTile(
-              leading: const Icon(Icons.public_rounded, color: AppColors.navy),
-              title: Text(l10n.openWebsite),
-              subtitle: Text(info.websiteUrl),
-              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-              onTap: () => ExternalLauncher.openUrl(info.websiteUrl),
-            ),
-          if (info.phoneNumber.isNotEmpty) ...[
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.phone_rounded, color: AppColors.navy),
-              title: Text(l10n.callChurch),
-              subtitle: Text(info.phoneNumber),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => ExternalLauncher.openPhone(info.phoneNumber),
-            ),
+          for (var i = 0; i < tiles.length; i++) ...[
+            tiles[i],
+            if (i < tiles.length - 1) const Divider(),
           ],
-          if (info.whatsappNumber.isNotEmpty) ...[
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.chat_rounded, color: AppColors.navy),
-              title: Text(l10n.whatsappChurch),
-              subtitle: Text(info.whatsappNumber),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => ExternalLauncher.openWhatsApp(info.whatsappNumber),
-            ),
-          ],
-          if (info.email.isNotEmpty) ...[
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.email_rounded, color: AppColors.navy),
-              title: Text(l10n.emailChurch),
-              subtitle: Text(info.email),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => ExternalLauncher.openEmail(info.email),
-            ),
-          ],
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.location_on_rounded, color: AppColors.navy),
-            title: Text(l10n.eventLocation),
-            subtitle: Text(info.address),
-            trailing: const Icon(Icons.directions_rounded),
-            onTap: () => ExternalLauncher.openMaps(
-              latitude: info.latitude,
-              longitude: info.longitude,
-              label: info.churchName,
-            ),
-          ),
         ],
       ),
     );

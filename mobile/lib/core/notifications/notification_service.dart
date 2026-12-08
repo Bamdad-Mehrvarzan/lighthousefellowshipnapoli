@@ -20,9 +20,9 @@ final class NotificationNavigationEvent {
 
 final class NotificationService {
   NotificationService({
-      required this._config,
-      required this._preferences,
-    });
+    required this._config,
+    required this._preferences,
+  });
 
   final AppConfig _config;
   final PreferencesService _preferences;
@@ -31,15 +31,21 @@ final class NotificationService {
   final StreamController<NotificationNavigationEvent> _navigationController =
       StreamController<NotificationNavigationEvent>.broadcast();
 
+  NotificationNavigationEvent? _pendingNavigationEvent;
   bool _isFirebaseAvailable = false;
+
   bool get isFirebaseAvailable => _isFirebaseAvailable;
   bool get isEnabled => _preferences.notificationsEnabled;
 
   Stream<NotificationNavigationEvent> get navigationEvents =>
       _navigationController.stream;
 
-  /// Safe Initialization: در صورت نبود فایل‌های google-services.json یا
-  /// GoogleService-Info.plist بدون هیچ کرشی اجرا شده و قابلیت Push را غیرفعال نگه می‌دارد.
+  NotificationNavigationEvent? consumePendingNavigationEvent() {
+    final event = _pendingNavigationEvent;
+    _pendingNavigationEvent = null;
+    return event;
+  }
+
   Future<void> initializeSafe({required String initialLanguageCode}) async {
     await _initLocalNotificationsSafe();
 
@@ -180,12 +186,16 @@ final class NotificationService {
   void _emitNavigationFromMessage(RemoteMessage message) {
     final screen = (message.data['target_screen'] as String?) ?? 'home';
     final uuidRaw = (message.data['target_resource_uuid'] as String?) ?? '';
-    _navigationController.add(
-      NotificationNavigationEvent(
-        targetScreen: screen,
-        resourceUuid: uuidRaw.isEmpty ? null : uuidRaw,
-      ),
+    final event = NotificationNavigationEvent(
+      targetScreen: screen,
+      resourceUuid: uuidRaw.isEmpty ? null : uuidRaw,
     );
+
+    if (_navigationController.hasListener) {
+      _navigationController.add(event);
+    } else {
+      _pendingNavigationEvent = event;
+    }
   }
 
   Future<void> dispose() async {

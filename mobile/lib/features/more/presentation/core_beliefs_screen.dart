@@ -1,13 +1,10 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/localization/locale_cubit.dart';
 import '../../../core/responsive/app_breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../cubit/church_info_cubit.dart';
-import '../cubit/church_info_state.dart';
+import 'church_info_builder.dart';
 
 final class CoreBeliefsScreen extends StatelessWidget {
   const CoreBeliefsScreen({super.key});
@@ -19,18 +16,14 @@ final class CoreBeliefsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.coreBeliefs)),
-      body: BlocBuilder<ChurchInfoCubit, ChurchInfoState>(
-        builder: (context, state) {
-          final beliefs = state.bundle?.coreBeliefs ?? const [];
-          if (state.status == ChurchInfoStatus.loading && beliefs.isEmpty) {
-            return const AppLoadingView();
-          }
+      body: ChurchInfoBuilder(
+        builder: (context, bundle) {
+          final beliefs = bundle.coreBeliefs;
           if (beliefs.isEmpty) {
-            return AppErrorView(
-              message: state.errorMessage ?? l10n.errorGenericTitle,
-              onRetry: () => context
-                  .read<ChurchInfoCubit>()
-                  .load(context.read<LocaleCubit>().state.code, forceRefresh: true),
+            return AppEmptyView(
+              icon: Icons.auto_awesome_rounded,
+              title: l10n.coreBeliefs,
+              subtitle: l10n.coreBeliefsSubtitle,
             );
           }
 

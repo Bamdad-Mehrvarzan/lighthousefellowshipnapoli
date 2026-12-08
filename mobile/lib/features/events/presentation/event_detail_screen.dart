@@ -13,6 +13,8 @@ import '../../../data/models/event_model.dart';
 import '../../../data/repositories/church_repository.dart';
 import '../../../shared/widgets/app_network_image.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../home/cubit/home_cubit.dart';
+import '../../more/cubit/church_info_cubit.dart';
 
 final class EventDetailScreen extends StatelessWidget {
   const EventDetailScreen({
@@ -230,11 +232,16 @@ final class _EventDetailPaneState extends State<EventDetailPane> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () => ExternalLauncher.openMaps(
-                  latitude: 40.8924,
-                  longitude: 14.2179,
-                  label: event.locationName,
-                ),
+                onPressed: () {
+                  final churchInfo =
+                      context.read<ChurchInfoCubit>().state.bundle?.info ??
+                          context.read<HomeCubit>().state.payload?.churchInfo;
+                  ExternalLauncher.openMaps(
+                    latitude: churchInfo?.latitude ?? 40.8924,
+                    longitude: churchInfo?.longitude ?? 14.2179,
+                    label: event.locationName,
+                  );
+                },
                 icon: const Icon(Icons.directions_rounded),
                 label: Text(l10n.getDirections),
               ),

@@ -83,7 +83,13 @@ final class SermonNoteEditorCubit extends Cubit<SermonNoteEditorState> {
     required String languageCode,
     required String templateUuid,
   }) async {
-    emit(const SermonNoteEditorState(status: NoteEditorStatus.loading));
+    final currentReset = state.resetCounter;
+    emit(
+      SermonNoteEditorState(
+        status: NoteEditorStatus.loading,
+        resetCounter: currentReset,
+      ),
+    );
 
     try {
       final result = await _repository.fetchSermonNoteDetail(
@@ -99,7 +105,7 @@ final class SermonNoteEditorCubit extends Cubit<SermonNoteEditorState> {
           filledBlanks: draft?.filledBlanks ?? const {},
           personalNotes: draft?.personalNotes ?? '',
           isFromCache: result.isFromCache,
-          resetCounter: 1,
+          resetCounter: currentReset + 1,
         ),
       );
     } on ApiError catch (e) {
@@ -107,6 +113,7 @@ final class SermonNoteEditorCubit extends Cubit<SermonNoteEditorState> {
         SermonNoteEditorState(
           status: NoteEditorStatus.failure,
           errorMessage: e.message,
+          resetCounter: currentReset,
         ),
       );
     } catch (e) {
@@ -114,6 +121,7 @@ final class SermonNoteEditorCubit extends Cubit<SermonNoteEditorState> {
         SermonNoteEditorState(
           status: NoteEditorStatus.failure,
           errorMessage: e.toString(),
+          resetCounter: currentReset,
         ),
       );
     }
@@ -138,7 +146,8 @@ final class SermonNoteEditorCubit extends Cubit<SermonNoteEditorState> {
       final filled = Map<String, String>.from(state.filledBlanks);
       for (final point in template.points) {
         for (final seg in point.segments) {
-          if (seg is BlankNoteSegment && (filled[seg.blankId]?.trim().isEmpty ?? true)) {
+          if (seg is BlankNoteSegment &&
+              (filled[seg.blankId]?.trim().isEmpty ?? true)) {
             filled[seg.blankId] = seg.answer;
           }
         }

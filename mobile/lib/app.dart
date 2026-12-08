@@ -33,8 +33,16 @@ final class _LighthouseAppState extends State<LighthouseApp> {
   void initState() {
     super.initState();
     _router = AppRouter.createRouter();
+    final notificationService = getIt<NotificationService>();
     _notificationSub =
-        getIt<NotificationService>().navigationEvents.listen(_handlePushNav);
+        notificationService.navigationEvents.listen(_handlePushNav);
+
+    final pendingEvent = notificationService.consumePendingNavigationEvent();
+    if (pendingEvent != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handlePushNav(pendingEvent);
+      });
+    }
   }
 
   void _handlePushNav(NotificationNavigationEvent event) {
