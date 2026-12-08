@@ -45,8 +45,7 @@ INSTALLED_APPS = (
     'rest_framework_simplejwt.token_blacklist', # should be deleted
     # Local Apps
     'apps.accounts.apps.AccountsConfig',
-    'apps.jwt_token_blacklist.apps.JWTTokenBlacklistConfig',
-    'apps.home.apps.HomeConfig',
+    'apps.church.apps.ChurchConfig',
 )
 
 MIDDLEWARE = (
@@ -145,6 +144,7 @@ LANGUAGES = (
     ('en', _('English')),
     ('en-au', _('Australian English')),
     ('en-gb', _('British English')),
+    ('es', _('Spanish')),
     ('fa', _('Persian')),
     ('fr', _('French')),
     ('it', _('Italian')),
@@ -437,3 +437,12 @@ SIMPLE_JWT = {
     # exp
     # company
     # dgar mavared chejuri zakhire mishe dar payload?
+
+
+
+
+# در انتهای base.py (تنظیمات Safe Initialization برای Firebase Admin SDK):
+# هر دو نام حاوی کلیدواژه امنیتی KEY/CREDENTIALS هستند تا در Exception Reportها مخفی بمانند.
+FIREBASE_SERVICE_ACCOUNT_KEY_PATH = os.environ.get('FIREBASE_SERVICE_ACCOUNT_KEY_PATH', '')
+FIREBASE_SERVICE_ACCOUNT_KEY_JSON = os.environ.get('FIREBASE_SERVICE_ACCOUNT_KEY_JSON', '')
+FCM_ANNOUNCEMENTS_TOPIC_PREFIX = os.environ.get('FCM_ANNOUNCEMENTS_TOPIC_PREFIX', 'announcements')

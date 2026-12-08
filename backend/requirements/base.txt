@@ -7,6 +7,8 @@ pillow==13.0.0 #document khande shavad baraye ENV variable va kameltar budan mes
 
 django-storages[s3]==1.14.6  # boto core joda nasb beshe ya na?
 
+firebase-admin==7.8.0
+
 requests==2.34.2 # it is for google-auth
 google-auth==2.63.1
 PyJWT[crypto]==2.15.1

@@ -1,0 +1,6 @@
+{
+  "APP_ENV": "prod",
+  "API_BASE_URL": "https://api.lighthousefellowshipnapoli.org",
+  "FCM_TOPIC_PREFIX": "announcements",
+  "ENABLE_HTTP_LOGGING": false
+}
